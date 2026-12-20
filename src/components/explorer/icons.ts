@@ -1,0 +1,51 @@
+import {
+  Sofa,
+  BedDouble,
+  ChefHat,
+  Bath,
+  TreePine,
+  UtensilsCrossed,
+  Briefcase,
+  DoorOpen,
+  Waves,
+  Dumbbell,
+  Zap,
+  Bell,
+  Car,
+  Wind,
+  Thermometer,
+  Package,
+  PawPrint,
+  WashingMachine,
+  KeyRound,
+  Wifi,
+  type LucideIcon,
+} from 'lucide-react'
+import type { RoomType } from '../../types'
+
+export const ROOM_ICON: Record<RoomType, LucideIcon> = {
+  living: Sofa,
+  bedroom: BedDouble,
+  kitchen: ChefHat,
+  bathroom: Bath,
+  balcony: TreePine,
+  dining: UtensilsCrossed,
+  office: Briefcase,
+  hallway: DoorOpen,
+}
+
+export const AMENITY_ICON: Record<string, LucideIcon> = {
+  Waves,
+  Dumbbell,
+  Zap,
+  Bell,
+  Car,
+  Wind,
+  Thermometer,
+  Package,
+  PawPrint,
+  WashingMachine,
+  KeyRound,
+  Wifi,
+  TreePine,
+}
