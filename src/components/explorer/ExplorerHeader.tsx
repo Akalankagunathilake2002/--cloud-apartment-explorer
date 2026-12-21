@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Sun, Moon, Star } from 'lucide-react'
+import { ArrowLeft, Sun, Moon, Star, Volume2, VolumeX } from 'lucide-react'
 import type { Apartment } from '../../types'
 import { useAppStore } from '../../store/useAppStore'
+import { roomAmbience } from '../../audio/ambience'
 
 function formatPrice(apartment: Apartment) {
   const amount = apartment.price.toLocaleString('en-US')
@@ -11,6 +13,17 @@ function formatPrice(apartment: Apartment) {
 export function ExplorerHeader({ apartment }: { apartment: Apartment }) {
   const lighting = useAppStore((s) => s.lighting)
   const toggleLighting = useAppStore((s) => s.toggleLighting)
+  const [soundOn, setSoundOn] = useState(false)
+
+  useEffect(() => {
+    roomAmbience.setMode(lighting)
+  }, [lighting])
+
+  useEffect(() => {
+    return () => {
+      roomAmbience.destroy()
+    }
+  }, [])
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 p-4">
@@ -33,6 +46,14 @@ export function ExplorerHeader({ apartment }: { apartment: Apartment }) {
           <Star size={11} className="fill-amber-400 text-amber-400" />
           {apartment.rating.toFixed(1)}
         </div>
+        <button
+          onClick={() => setSoundOn(roomAmbience.toggle())}
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#13151a]/80 text-white/70 backdrop-blur-md transition-colors hover:text-white"
+          aria-label="Toggle ambient sound"
+          title={soundOn ? 'Mute ambient sound' : 'Play ambient sound'}
+        >
+          {soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}
+        </button>
         <button
           onClick={toggleLighting}
           className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#13151a]/80 text-white/70 backdrop-blur-md transition-colors hover:text-white"

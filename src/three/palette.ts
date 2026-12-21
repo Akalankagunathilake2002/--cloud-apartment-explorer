@@ -26,14 +26,16 @@ export function colorOf(name: string | undefined, fallback = '#9aa3ab'): string 
   return COLORWAYS[name] ?? name
 }
 
+export type FloorTextureType = 'wood' | 'marble' | 'tile' | 'concrete' | 'wood-deck' | 'carpet'
+
 export const FLOOR_MATERIALS: Record<
   string,
-  { color: string; roughness: number; metalness: number }
+  { color: string; roughness: number; metalness: number; texture: FloorTextureType }
 > = {
-  oak: { color: '#b48a5e', roughness: 0.55, metalness: 0.02 },
-  marble: { color: '#e9e5de', roughness: 0.18, metalness: 0.05 },
-  tile: { color: '#cfd3d2', roughness: 0.3, metalness: 0.02 },
-  concrete: { color: '#a9a9a3', roughness: 0.85, metalness: 0 },
-  decking: { color: '#8a6a45', roughness: 0.7, metalness: 0 },
-  carpet: { color: '#aba097', roughness: 0.95, metalness: 0 },
+  oak: { color: '#b48a5e', roughness: 0.42, metalness: 0.02, texture: 'wood' },
+  marble: { color: '#e9e5de', roughness: 0.12, metalness: 0.04, texture: 'marble' },
+  tile: { color: '#cfd3d2', roughness: 0.22, metalness: 0.02, texture: 'tile' },
+  concrete: { color: '#a9a9a3', roughness: 0.8, metalness: 0, texture: 'concrete' },
+  decking: { color: '#8a6a45', roughness: 0.6, metalness: 0, texture: 'wood-deck' },
+  carpet: { color: '#aba097', roughness: 0.95, metalness: 0, texture: 'carpet' },
 }

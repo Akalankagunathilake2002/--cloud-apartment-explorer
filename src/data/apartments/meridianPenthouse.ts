@@ -424,6 +424,7 @@ export const meridianPenthouse: Apartment = {
   description:
     'A flagship three-bedroom penthouse crowned by an 11ft great room, a chef\u2019s kitchen with waterfall quartzite, a soundproofed home office, and a primary suite opening onto its own private terrace.',
   heroGradient: ['#2b1a4a', '#7c3aed'],
+  heroImage: '/images/apartments/meridian-penthouse.jpg',
   accentColor: '#c084fc',
   amenities: [
     { id: 'pool', label: 'Rooftop Pool', icon: 'Waves' },

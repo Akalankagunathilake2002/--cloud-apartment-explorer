@@ -157,6 +157,7 @@ export const skylineStudio: Apartment = {
   description:
     'A light-filled studio tucked into the city\'s waterfront skyline, pairing an efficient open-plan layout with hotel-grade finishes and a private balcony framed by floor-to-ceiling glass.',
   heroGradient: ['#1e293b', '#0f766e'],
+  heroImage: '/images/apartments/skyline-studio.jpg',
   accentColor: '#2dd4bf',
   amenities: [
     { id: 'gym', label: 'Fitness Center', icon: 'Dumbbell' },

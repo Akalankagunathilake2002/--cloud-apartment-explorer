@@ -336,6 +336,7 @@ export const harborView: Apartment = {
   description:
     'A sun-drenched two-bedroom residence with an open-concept living, dining and kitchen core, a private primary suite balcony, and a flexible second bedroom built for modern work-from-home life.',
   heroGradient: ['#1e3a5f', '#2563eb'],
+  heroImage: '/images/apartments/harbor-view.jpg',
   accentColor: '#60a5fa',
   amenities: [
     { id: 'pool', label: 'Rooftop Pool', icon: 'Waves' },

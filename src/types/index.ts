@@ -116,6 +116,7 @@ export interface Apartment {
   rating: number
   description: string
   heroGradient: [string, string]
+  heroImage: string
   accentColor: string
   amenities: Amenity[]
   rooms: RoomDef[]
