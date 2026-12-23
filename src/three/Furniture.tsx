@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { RoundedBox } from '@react-three/drei'
 import type { FurniturePlacement } from '../types'
 import { colorOf } from './palette'
-import { woodTexture, fabricTexture, marbleTexture, rattanTexture } from './textures'
+import { WOOD, FABRIC, MARBLE, rattanTexture } from './textures'
 
 function Box({
   size,
@@ -18,6 +18,8 @@ function Box({
   emissive,
   emissiveIntensity = 0.4,
   map,
+  normalMap,
+  roughnessMap,
   radius,
 }: {
   size: [number, number, number]
@@ -32,6 +34,8 @@ function Box({
   emissive?: string
   emissiveIntensity?: number
   map?: THREE.Texture
+  normalMap?: THREE.Texture
+  roughnessMap?: THREE.Texture
   radius?: number
 }) {
   const r = radius ?? Math.min(0.025, Math.min(size[0], size[1], size[2]) * 0.16)
@@ -46,6 +50,8 @@ function Box({
     >
       <meshStandardMaterial
         map={map}
+        normalMap={normalMap}
+        roughnessMap={roughnessMap}
         color={color}
         roughness={roughness}
         metalness={metalness}
@@ -69,6 +75,8 @@ function Cyl({
   radialSegments = 24,
   castShadow = true,
   map,
+  normalMap,
+  roughnessMap,
 }: {
   radiusTop: number
   radiusBottom?: number
@@ -80,11 +88,13 @@ function Cyl({
   radialSegments?: number
   castShadow?: boolean
   map?: THREE.Texture
+  normalMap?: THREE.Texture
+  roughnessMap?: THREE.Texture
 }) {
   return (
     <mesh position={position} castShadow={castShadow} receiveShadow>
       <cylinderGeometry args={[radiusTop, radiusBottom ?? radiusTop, height, radialSegments]} />
-      <meshStandardMaterial map={map} color={color} roughness={roughness} metalness={metalness} />
+      <meshStandardMaterial map={map} normalMap={normalMap} roughnessMap={roughnessMap} color={color} roughness={roughness} metalness={metalness} />
     </mesh>
   )
 }
@@ -105,14 +115,19 @@ function Legs({ w, d, h, y, color }: { w: number; d: number; h: number; y: numbe
   )
 }
 
-function useWoodMap(color: string, rx = 1, ry = 0.6) {
-  return useMemo(() => woodTexture(color, rx, ry), [color, rx, ry])
+// Real photographed normal/roughness detail (no diffuse) — keeps each piece's
+// requested colorway color accurate while still showing genuine surface bump/sheen.
+function useWoodSurface(rx = 1, ry = 0.6) {
+  return useMemo(() => WOOD.surfaceOnly(rx, ry), [rx, ry])
 }
-function useFabricMap(color: string, rx = 1, ry = 1) {
-  return useMemo(() => fabricTexture(color, rx, ry), [color, rx, ry])
+function useFabricSurface(rx = 1, ry = 1) {
+  return useMemo(() => FABRIC.surfaceOnly(rx, ry), [rx, ry])
 }
-function useMarbleMap(color: string, rx = 1, ry = 1) {
-  return useMemo(() => marbleTexture(color, rx, ry), [color, rx, ry])
+// Full real marble (incl. photographed veining), tinted by the piece's own fixed
+// countertop color — safe because these callers pass a fixed marble-ish hex, not
+// an arbitrary user colorway.
+function useMarbleSurface(rx = 1, ry = 1) {
+  return useMemo(() => MARBLE.withColor(rx, ry), [rx, ry])
 }
 function useRattanMap(color: string, rx = 1, ry = 1) {
   return useMemo(() => rattanTexture(color, rx, ry), [color, rx, ry])
@@ -120,18 +135,18 @@ function useRattanMap(color: string, rx = 1, ry = 1) {
 
 function Sofa({ color }: { color: string }) {
   const frame = '#211f1b'
-  const woodMap = useWoodMap(frame, 1.2, 0.3)
-  const fabric = useFabricMap(color, 1.6, 0.8)
-  const fabricSide = useFabricMap(color, 0.7, 0.6)
+  const wood = useWoodSurface(1.2, 0.3)
+  const fabric = useFabricSurface(1.6, 0.8)
+  const fabricSide = useFabricSurface(0.7, 0.6)
   return (
     <group>
-      <Box size={[2.0, 0.08, 0.9]} position={[0, 0.08, 0]} color={frame} map={woodMap} roughness={0.5} />
-      <Box size={[1.9, 0.34, 0.8]} position={[0, 0.3, 0.02]} color={color} map={fabric} roughness={0.92} />
-      <Box size={[1.9, 0.5, 0.16]} position={[0, 0.5, -0.37]} color={color} map={fabric} roughness={0.92} />
-      <Box size={[0.18, 0.4, 0.86]} position={[-0.95, 0.42, 0]} color={color} map={fabricSide} roughness={0.92} />
-      <Box size={[0.18, 0.4, 0.86]} position={[0.95, 0.42, 0]} color={color} map={fabricSide} roughness={0.92} />
-      <Box size={[0.5, 0.14, 0.45]} position={[-0.35, 0.56, 0.1]} color={color} map={fabric} roughness={0.95} />
-      <Box size={[0.5, 0.14, 0.45]} position={[0.35, 0.56, 0.1]} color={color} map={fabric} roughness={0.95} />
+      <Box size={[2.0, 0.08, 0.9]} position={[0, 0.08, 0]} color={frame} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.5} />
+      <Box size={[1.9, 0.34, 0.8]} position={[0, 0.3, 0.02]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.92} />
+      <Box size={[1.9, 0.5, 0.16]} position={[0, 0.5, -0.37]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.92} />
+      <Box size={[0.18, 0.4, 0.86]} position={[-0.95, 0.42, 0]} color={color} normalMap={fabricSide.normalMap} roughnessMap={fabricSide.roughnessMap} roughness={0.92} />
+      <Box size={[0.18, 0.4, 0.86]} position={[0.95, 0.42, 0]} color={color} normalMap={fabricSide.normalMap} roughnessMap={fabricSide.roughnessMap} roughness={0.92} />
+      <Box size={[0.5, 0.14, 0.45]} position={[-0.35, 0.56, 0.1]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.95} />
+      <Box size={[0.5, 0.14, 0.45]} position={[0.35, 0.56, 0.1]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.95} />
       <Legs w={1.9} d={0.78} h={0.08} y={0.04} color="#2a2b2f" />
     </group>
   )
@@ -139,14 +154,14 @@ function Sofa({ color }: { color: string }) {
 
 function Armchair({ color }: { color: string }) {
   const frame = '#211f1b'
-  const fabric = useFabricMap(color, 0.8, 0.8)
+  const fabric = useFabricSurface(0.8, 0.8)
   return (
     <group>
       <Box size={[0.75, 0.08, 0.78]} position={[0, 0.08, 0]} color={frame} roughness={0.5} />
-      <Box size={[0.68, 0.32, 0.68]} position={[0, 0.3, 0.02]} color={color} map={fabric} roughness={0.92} />
-      <Box size={[0.68, 0.5, 0.14]} position={[0, 0.5, -0.32]} color={color} map={fabric} roughness={0.92} />
-      <Box size={[0.14, 0.38, 0.74]} position={[-0.38, 0.42, 0]} color={color} map={fabric} roughness={0.92} />
-      <Box size={[0.14, 0.38, 0.74]} position={[0.38, 0.42, 0]} color={color} map={fabric} roughness={0.92} />
+      <Box size={[0.68, 0.32, 0.68]} position={[0, 0.3, 0.02]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.92} />
+      <Box size={[0.68, 0.5, 0.14]} position={[0, 0.5, -0.32]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.92} />
+      <Box size={[0.14, 0.38, 0.74]} position={[-0.38, 0.42, 0]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.92} />
+      <Box size={[0.14, 0.38, 0.74]} position={[0.38, 0.42, 0]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.92} />
       <Legs w={0.68} d={0.7} h={0.1} y={0.05} color="#2a2b2f" />
     </group>
   )
@@ -171,10 +186,10 @@ function CoffeeTable({ color }: { color: string }) {
 }
 
 function TvUnit({ color }: { color: string }) {
-  const woodMap = useWoodMap(color, 1.4, 0.4)
+  const wood = useWoodSurface(1.4, 0.4)
   return (
     <group>
-      <Box size={[1.6, 0.42, 0.4]} position={[0, 0.21, 0]} color={color} map={woodMap} roughness={0.4} />
+      <Box size={[1.6, 0.42, 0.4]} position={[0, 0.21, 0]} color={color} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.4} />
       <Box
         size={[1.3, 0.75, 0.05]}
         position={[0, 1.0, -0.35]}
@@ -189,32 +204,43 @@ function TvUnit({ color }: { color: string }) {
 }
 
 function Rug({ color }: { color: string }) {
-  const map = useFabricMap(color, 2.2, 1.6)
-  return <Box size={[2.6, 0.02, 1.9]} position={[0, 0.011, 0]} color={color} map={map} roughness={0.95} castShadow={false} radius={0.004} />
+  const fabric = useFabricSurface(2.2, 1.6)
+  return (
+    <Box
+      size={[2.6, 0.02, 1.9]}
+      position={[0, 0.011, 0]}
+      color={color}
+      normalMap={fabric.normalMap}
+      roughnessMap={fabric.roughnessMap}
+      roughness={0.95}
+      castShadow={false}
+      radius={0.004}
+    />
+  )
 }
 
 function Bed({ color, single }: { color: string; single: boolean }) {
   const w = single ? 1.0 : 1.7
-  const linen = useFabricMap(color, 1.0, 1.0)
-  const whiteLinen = useFabricMap('#f7f5f0', 0.6, 0.6)
-  const headboardWood = useWoodMap('#3a3027', 1.2, 0.5)
+  const linen = useFabricSurface(1.0, 1.0)
+  const whiteLinen = useFabricSurface(0.6, 0.6)
+  const headboardWood = useWoodSurface(1.2, 0.5)
   return (
     <group>
       <Box size={[w, 0.3, 2.05]} position={[0, 0.15, 0]} color="#efece6" roughness={0.6} />
-      <Box size={[w - 0.08, 0.18, 2.0]} position={[0, 0.39, 0]} color={color} map={linen} roughness={0.9} />
-      <Box size={[w + 0.06, 0.65, 0.1]} position={[0, 0.5, -1.0]} color="#3a3027" map={headboardWood} roughness={0.55} />
-      <Box size={[w * 0.42, 0.12, 0.42]} position={[-w / 4, 0.52, -0.75]} color="#ffffff" map={whiteLinen} roughness={0.95} />
-      <Box size={[w * 0.42, 0.12, 0.42]} position={[w / 4, 0.52, -0.75]} color="#ffffff" map={whiteLinen} roughness={0.95} />
-      <Box size={[w - 0.1, 0.08, 0.7]} position={[0, 0.48, 0.55]} color={color} map={linen} roughness={0.9} />
+      <Box size={[w - 0.08, 0.18, 2.0]} position={[0, 0.39, 0]} color={color} normalMap={linen.normalMap} roughnessMap={linen.roughnessMap} roughness={0.9} />
+      <Box size={[w + 0.06, 0.65, 0.1]} position={[0, 0.5, -1.0]} color="#3a3027" normalMap={headboardWood.normalMap} roughnessMap={headboardWood.roughnessMap} roughness={0.55} />
+      <Box size={[w * 0.42, 0.12, 0.42]} position={[-w / 4, 0.52, -0.75]} color="#ffffff" normalMap={whiteLinen.normalMap} roughnessMap={whiteLinen.roughnessMap} roughness={0.95} />
+      <Box size={[w * 0.42, 0.12, 0.42]} position={[w / 4, 0.52, -0.75]} color="#ffffff" normalMap={whiteLinen.normalMap} roughnessMap={whiteLinen.roughnessMap} roughness={0.95} />
+      <Box size={[w - 0.1, 0.08, 0.7]} position={[0, 0.48, 0.55]} color={color} normalMap={linen.normalMap} roughnessMap={linen.roughnessMap} roughness={0.9} />
     </group>
   )
 }
 
 function Nightstand({ color }: { color: string }) {
-  const woodMap = useWoodMap(color, 0.5, 0.6)
+  const wood = useWoodSurface(0.5, 0.6)
   return (
     <group>
-      <Box size={[0.42, 0.5, 0.38]} position={[0, 0.25, 0]} color={color} map={woodMap} roughness={0.45} />
+      <Box size={[0.42, 0.5, 0.38]} position={[0, 0.25, 0]} color={color} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.45} />
       <Cyl radiusTop={0.03} height={0.3} position={[0, 0.65, 0]} color="#cfcfcf" metalness={0.7} roughness={0.3} />
       <mesh position={[0, 0.84, 0]} castShadow>
         <coneGeometry args={[0.13, 0.22, 16]} />
@@ -225,10 +251,10 @@ function Nightstand({ color }: { color: string }) {
 }
 
 function Wardrobe({ color }: { color: string }) {
-  const woodMap = useWoodMap(color, 1.0, 1.6)
+  const wood = useWoodSurface(1.0, 1.6)
   return (
     <group>
-      <Box size={[1.2, 2.0, 0.6]} position={[0, 1.0, 0]} color={color} map={woodMap} roughness={0.5} />
+      <Box size={[1.2, 2.0, 0.6]} position={[0, 1.0, 0]} color={color} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.5} />
       <Box size={[0.015, 1.8, 0.015]} position={[0, 1.0, 0.31]} color="#1c1c1f" castShadow={false} radius={0.004} />
       <Cyl radiusTop={0.015} height={0.08} position={[-0.08, 1.0, 0.31]} color="#d9b36c" metalness={0.6} roughness={0.3} />
       <Cyl radiusTop={0.015} height={0.08} position={[0.08, 1.0, 0.31]} color="#d9b36c" metalness={0.6} roughness={0.3} />
@@ -237,21 +263,21 @@ function Wardrobe({ color }: { color: string }) {
 }
 
 function Desk({ color }: { color: string }) {
-  const woodMap = useWoodMap(color, 1.0, 0.5)
+  const wood = useWoodSurface(1.0, 0.5)
   return (
     <group>
-      <Box size={[1.3, 0.05, 0.65]} position={[0, 0.74, 0]} color={color} map={woodMap} roughness={0.25} />
+      <Box size={[1.3, 0.05, 0.65]} position={[0, 0.74, 0]} color={color} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.25} />
       <Legs w={1.2} d={0.55} h={0.74} y={0.37} color="#2a2b2f" />
     </group>
   )
 }
 
 function DeskChair({ color }: { color: string }) {
-  const fabric = useFabricMap(color, 0.4, 0.4)
+  const fabric = useFabricSurface(0.4, 0.4)
   return (
     <group>
-      <Box size={[0.42, 0.06, 0.42]} position={[0, 0.46, 0]} color={color} map={fabric} roughness={0.7} />
-      <Box size={[0.42, 0.5, 0.06]} position={[0, 0.72, -0.19]} color={color} map={fabric} roughness={0.7} />
+      <Box size={[0.42, 0.06, 0.42]} position={[0, 0.46, 0]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.7} />
+      <Box size={[0.42, 0.5, 0.06]} position={[0, 0.72, -0.19]} color={color} normalMap={fabric.normalMap} roughnessMap={fabric.roughnessMap} roughness={0.7} />
       <Cyl radiusTop={0.03} height={0.44} position={[0, 0.24, 0]} color="#3a3b3f" metalness={0.7} roughness={0.3} />
       <Cyl radiusTop={0.18} radiusBottom={0.18} height={0.03} position={[0, 0.015, 0]} color="#2a2b2f" metalness={0.6} roughness={0.35} />
     </group>
@@ -259,11 +285,11 @@ function DeskChair({ color }: { color: string }) {
 }
 
 function KitchenCounter({ color }: { color: string }) {
-  const marble = useMarbleMap('#f2f0ec', 1.4, 0.4)
+  const marble = useMarbleSurface(1.4, 0.4)
   return (
     <group>
       <Box size={[2.6, 0.85, 0.6]} position={[0, 0.425, 0]} color={color} roughness={0.5} />
-      <Box size={[2.7, 0.06, 0.66]} position={[0, 0.88, 0]} color="#f2f0ec" map={marble} roughness={0.1} />
+      <Box size={[2.7, 0.06, 0.66]} position={[0, 0.88, 0]} color="#f2f0ec" map={marble.map} normalMap={marble.normalMap} roughnessMap={marble.roughnessMap} roughness={0.1} />
       <Box size={[0.5, 0.02, 0.35]} position={[-0.7, 0.9, 0]} color="#8d9296" metalness={0.7} roughness={0.25} radius={0.006} />
       {[0, 1, 2].map((i) => (
         <Cyl key={i} radiusTop={0.07} height={0.015} position={[0.4 + i * 0.22, 0.9, -0.05]} color="#1c1c1f" metalness={0.5} roughness={0.3} />
@@ -273,20 +299,20 @@ function KitchenCounter({ color }: { color: string }) {
 }
 
 function KitchenIsland({ color }: { color: string }) {
-  const marble = useMarbleMap('#2d2b28', 1.1, 0.6)
+  const marble = useMarbleSurface(1.1, 0.6)
   return (
     <group>
       <Box size={[1.5, 0.85, 0.85]} position={[0, 0.425, 0]} color={color} roughness={0.5} />
-      <Box size={[1.62, 0.06, 0.97]} position={[0, 0.88, 0]} color="#2d2b28" map={marble} roughness={0.12} metalness={0.05} />
+      <Box size={[1.62, 0.06, 0.97]} position={[0, 0.88, 0]} color="#2d2b28" map={marble.map} normalMap={marble.normalMap} roughnessMap={marble.roughnessMap} roughness={0.12} metalness={0.05} />
     </group>
   )
 }
 
 function BarStool({ color }: { color: string }) {
-  const woodMap = useWoodMap(color, 0.3, 0.1)
+  const wood = useWoodSurface(0.3, 0.1)
   return (
     <group>
-      <Cyl radiusTop={0.18} height={0.04} position={[0, 0.72, 0]} color={color} map={woodMap} roughness={0.5} />
+      <Cyl radiusTop={0.18} height={0.04} position={[0, 0.72, 0]} color={color} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.5} />
       <Cyl radiusTop={0.03} height={0.68} position={[0, 0.38, 0]} color="#3a3b3f" metalness={0.7} roughness={0.3} />
       <Cyl radiusTop={0.19} radiusBottom={0.19} height={0.03} position={[0, 0.03, 0]} color="#2a2b2f" metalness={0.6} roughness={0.35} />
     </group>
@@ -303,10 +329,10 @@ function Fridge({ color }: { color: string }) {
 }
 
 function DiningTable({ color }: { color: string }) {
-  const woodMap = useWoodMap(color, 0.9, 0.9)
+  const wood = useWoodSurface(0.9, 0.9)
   return (
     <group>
-      <Cyl radiusTop={0.7} height={0.05} position={[0, 0.75, 0]} color={color} map={woodMap} roughness={0.2} radialSegments={32} />
+      <Cyl radiusTop={0.7} height={0.05} position={[0, 0.75, 0]} color={color} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.2} radialSegments={32} />
       <Cyl radiusTop={0.08} height={0.7} position={[0, 0.37, 0]} color="#2a2b2f" metalness={0.5} roughness={0.35} />
       <Cyl radiusTop={0.4} height={0.04} position={[0, 0.03, 0]} color="#2a2b2f" metalness={0.5} roughness={0.35} radialSegments={32} />
     </group>
@@ -324,11 +350,11 @@ function DiningChair({ color }: { color: string }) {
 }
 
 function Vanity({ color }: { color: string }) {
-  const marble = useMarbleMap('#e9e5de', 0.6, 0.4)
+  const marble = useMarbleSurface(0.6, 0.4)
   return (
     <group>
       <Box size={[0.9, 0.78, 0.5]} position={[0, 0.39, 0]} color={color} roughness={0.5} />
-      <Box size={[0.95, 0.04, 0.55]} position={[0, 0.8, 0]} color="#e9e5de" map={marble} roughness={0.1} />
+      <Box size={[0.95, 0.04, 0.55]} position={[0, 0.8, 0]} color="#e9e5de" map={marble.map} normalMap={marble.normalMap} roughnessMap={marble.roughnessMap} roughness={0.1} />
       <Cyl radiusTop={0.16} height={0.1} position={[0, 0.84, 0.05]} color="#f3f1ec" roughness={0.15} />
       <Box
         size={[0.6, 0.7, 0.03]}
@@ -487,10 +513,10 @@ function Planter() {
 
 function Bookshelf({ color }: { color: string }) {
   const bookColors = ['#8b3a3a', '#3a5a8b', '#d9b36c', '#2f6a55', '#5b3a29']
-  const woodMap = useWoodMap(color, 0.8, 1.5)
+  const wood = useWoodSurface(0.8, 1.5)
   return (
     <group>
-      <Box size={[1.0, 1.9, 0.32]} position={[0, 0.95, 0]} color={color} map={woodMap} roughness={0.5} />
+      <Box size={[1.0, 1.9, 0.32]} position={[0, 0.95, 0]} color={color} normalMap={wood.normalMap} roughnessMap={wood.roughnessMap} roughness={0.5} />
       {[0.35, 0.75, 1.15, 1.55].map((y, row) => (
         <group key={row}>
           {Array.from({ length: 6 }, (_, i) => (

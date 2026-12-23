@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type * as THREE from 'three'
 import { Environment, ContactShadows } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, BrightnessContrast, HueSaturation, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
@@ -7,7 +8,7 @@ import { Room } from './Room'
 import { CameraRig } from './CameraRig'
 import { apartmentFootprint } from '../utils/layout'
 import { useAppStore } from '../store/useAppStore'
-import { concreteTexture, grassTexture } from './textures'
+import { CONCRETE, grassTexture } from './textures'
 
 function mulberry32(seed: number) {
   let s = seed | 0
@@ -92,8 +93,11 @@ export function Scene({ apartment }: { apartment: Apartment }) {
 
   const isDay = lighting === 'day'
 
-  const groundTexture = useMemo(
-    () => (isDay ? grassTexture('#6b9158', diagonal * 2.2, diagonal * 2.2) : concreteTexture('#141a2b', diagonal * 1.6, diagonal * 1.6)),
+  const groundMaps: { map: THREE.Texture; normalMap?: THREE.Texture; roughnessMap?: THREE.Texture } = useMemo(
+    () =>
+      isDay
+        ? { map: grassTexture('#6b9158', diagonal * 2.2, diagonal * 2.2) }
+        : CONCRETE.withColor(diagonal * 1.6, diagonal * 1.6),
     [isDay, diagonal],
   )
 
@@ -127,7 +131,13 @@ export function Scene({ apartment }: { apartment: Apartment }) {
 
       <mesh position={[cx, -0.3, cz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[diagonal * 6, diagonal * 6]} />
-        <meshStandardMaterial map={groundTexture} color={isDay ? '#ffffff' : '#141a2b'} roughness={isDay ? 0.95 : 1} />
+        <meshStandardMaterial
+          map={groundMaps.map}
+          normalMap={groundMaps.normalMap}
+          roughnessMap={groundMaps.roughnessMap}
+          color={isDay ? '#ffffff' : '#2a3040'}
+          roughness={isDay ? 0.95 : 1}
+        />
       </mesh>
 
       <ContactShadows position={[cx, -0.001, cz]} opacity={0.5} scale={diagonal * 1.8} blur={2.4} far={2} />

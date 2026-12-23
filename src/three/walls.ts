@@ -12,6 +12,7 @@ export interface WallSegment {
   position: [number, number, number]
   size: [number, number, number]
   glass?: boolean
+  material?: WallSpec['material']
 }
 
 export function buildWallSegments(bounds: RoomBounds, ceilingHeight: number, wall: WallSpec): WallSegment[] {
@@ -22,6 +23,9 @@ export function buildWallSegments(bounds: RoomBounds, ceilingHeight: number, wal
 
   const start = centerAlong - length / 2
   const end = centerAlong + length / 2
+
+  const tag = (segs: WallSegment[]): WallSegment[] =>
+    wall.material ? segs.map((s) => (s.glass ? s : { ...s, material: wall.material })) : segs
 
   const toSegment = (segStart: number, segEnd: number, y0: number, y1: number, glass = false): WallSegment | null => {
     const segLen = segEnd - segStart
@@ -50,7 +54,7 @@ export function buildWallSegments(bounds: RoomBounds, ceilingHeight: number, wal
       ? [0.04, ceilingHeight, WALL_THICKNESS * 1.2]
       : [WALL_THICKNESS * 1.2, ceilingHeight, 0.04]
     segs.push({ position: midPos, size: midSize })
-    return segs
+    return tag(segs)
   }
 
   if (wall.hasDoor) {
@@ -65,7 +69,7 @@ export function buildWallSegments(bounds: RoomBounds, ceilingHeight: number, wal
     if (right) segs.push(right)
     const header = toSegment(gapStart, gapEnd, DOOR_HEIGHT, ceilingHeight)
     if (header) segs.push(header)
-    return segs
+    return tag(segs)
   }
 
   if (wall.hasWindow) {
@@ -84,9 +88,9 @@ export function buildWallSegments(bounds: RoomBounds, ceilingHeight: number, wal
     if (header) segs.push(header)
     const pane = toSegment(gapStart, gapEnd, WINDOW_SILL, ceilingHeight - WINDOW_HEADER_GAP)
     if (pane) segs.push({ ...pane, glass: true })
-    return segs
+    return tag(segs)
   }
 
   const full = toSegment(start, end, 0, ceilingHeight)
-  return full ? [full] : []
+  return tag(full ? [full] : [])
 }

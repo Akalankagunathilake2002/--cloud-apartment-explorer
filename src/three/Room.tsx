@@ -6,23 +6,28 @@ import { buildWallSegments } from './walls'
 import { FurniturePiece } from './Furniture'
 import { HotspotMarker } from './Hotspot'
 import { useAppStore } from '../store/useAppStore'
-import { plasterTexture, woodTexture, marbleTexture, tileTexture, concreteTexture, carpetTexture } from './textures'
+import { PLASTER, BRICK, WOOD, MARBLE, TILE, CONCRETE, FABRIC, carpetTexture, type PbrMaps } from './textures'
+import type { WallSpec } from '../data/wallTypes'
 
 function WallMesh({
   position,
   size,
   glass,
   color,
+  material,
 }: {
   position: [number, number, number]
   size: [number, number, number]
   glass?: boolean
   color: string
+  material?: WallSpec['material']
 }) {
-  const plasterMap = useMemo(
-    () => plasterTexture(color, Math.max(1, size[0] / 1.6), Math.max(1, size[1] / 1.6)),
-    [color, size],
-  )
+  const isBrick = material === 'brick'
+  const wallMaps = useMemo(() => {
+    const rx = Math.max(1, size[0] / (isBrick ? 1.0 : 1.6))
+    const ry = Math.max(1, size[1] / (isBrick ? 1.0 : 1.6))
+    return isBrick ? BRICK.withColor(rx, ry) : PLASTER.withColor(rx, ry)
+  }, [size, isBrick])
 
   if (glass) {
     return (
@@ -48,18 +53,37 @@ function WallMesh({
   return (
     <mesh position={position} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <meshStandardMaterial map={plasterMap} color="#ffffff" roughness={0.88} metalness={0} />
+      <meshStandardMaterial
+        map={wallMaps.map}
+        normalMap={wallMaps.normalMap}
+        roughnessMap={wallMaps.roughnessMap}
+        color={isBrick ? '#ffffff' : color}
+        roughness={1}
+        metalness={0.05}
+      />
     </mesh>
   )
 }
 
-const FLOOR_TEXTURE_FN: Record<string, (color: string, rx: number, ry: number) => THREE.Texture> = {
-  wood: woodTexture,
-  'wood-deck': (c, rx, ry) => woodTexture(c, rx * 1.4, ry * 1.4),
-  marble: marbleTexture,
-  tile: tileTexture,
-  concrete: concreteTexture,
-  carpet: carpetTexture,
+function floorMapsFor(textureType: string, color: string, rx: number, ry: number): Required<PbrMaps> {
+  switch (textureType) {
+    case 'wood':
+      return WOOD.withColor(rx, ry)
+    case 'wood-deck':
+      return WOOD.withColor(rx * 1.4, ry * 1.4)
+    case 'marble':
+      return MARBLE.withColor(rx, ry)
+    case 'tile':
+      return TILE.withColor(rx, ry)
+    case 'concrete':
+      return CONCRETE.withColor(rx, ry)
+    case 'carpet': {
+      const fabric = FABRIC.surfaceOnly(rx, ry)
+      return { map: carpetTexture(color, rx, ry), normalMap: fabric.normalMap, roughnessMap: fabric.roughnessMap, metalnessMap: fabric.metalnessMap }
+    }
+    default:
+      return WOOD.withColor(rx, ry)
+  }
 }
 
 export function Room({ room }: { room: RoomDef }) {
@@ -75,20 +99,29 @@ export function Room({ room }: { room: RoomDef }) {
     [room.walls, room.bounds, room.ceilingHeight],
   )
 
-  const floorTexture = useMemo(() => {
-    const fn = FLOOR_TEXTURE_FN[floorMat.texture] ?? woodTexture
-    return fn(floorMat.color, Math.max(1, room.bounds.width / 1.4), Math.max(1, room.bounds.depth / 1.4))
-  }, [floorMat, room.bounds.width, room.bounds.depth])
+  const floorMaps = useMemo(
+    () =>
+      floorMapsFor(
+        floorMat.texture,
+        floorMat.color,
+        Math.max(1, room.bounds.width / 1.4),
+        Math.max(1, room.bounds.depth / 1.4),
+      ),
+    [floorMat, room.bounds.width, room.bounds.depth],
+  )
 
   return (
     <group>
       <mesh position={[cx, -0.005, cz]} receiveShadow>
         <boxGeometry args={[room.bounds.width, 0.01, room.bounds.depth]} />
         <meshStandardMaterial
-          map={floorTexture}
+          map={floorMaps.map}
+          normalMap={floorMaps.normalMap}
+          roughnessMap={floorMaps.roughnessMap}
+          metalnessMap={floorMaps.metalnessMap}
           color="#ffffff"
-          roughness={floorMat.roughness}
-          metalness={floorMat.metalness}
+          roughness={1}
+          metalness={0.15}
           envMapIntensity={0.6}
         />
       </mesh>
@@ -119,7 +152,14 @@ export function Room({ room }: { room: RoomDef }) {
       )}
 
       {wallSegments.map((seg, i) => (
-        <WallMesh key={i} position={seg.position} size={seg.size} glass={seg.glass} color={room.wallColor} />
+        <WallMesh
+          key={i}
+          position={seg.position}
+          size={seg.size}
+          glass={seg.glass}
+          color={room.wallColor}
+          material={seg.material}
+        />
       ))}
 
       {room.furniture.map((f, i) => (

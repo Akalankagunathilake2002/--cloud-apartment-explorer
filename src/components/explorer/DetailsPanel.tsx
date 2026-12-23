@@ -11,10 +11,12 @@ import {
   Building2,
   CalendarDays,
 } from 'lucide-react'
+import { useState } from 'react'
 import type { Apartment } from '../../types'
 import { useAppStore, type PanelTab } from '../../store/useAppStore'
 import { FloorplanSVG } from '../FloorplanSVG'
 import { AMENITY_ICON } from './icons'
+import { TourRequestModal } from './TourRequestModal'
 
 const TABS: { id: PanelTab; label: string; icon: typeof Info }[] = [
   { id: 'overview', label: 'Overview', icon: Info },
@@ -29,6 +31,8 @@ function formatPrice(apartment: Apartment) {
 }
 
 function OverviewTab({ apartment }: { apartment: Apartment }) {
+  const [tourOpen, setTourOpen] = useState(false)
+
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -45,11 +49,14 @@ function OverviewTab({ apartment }: { apartment: Apartment }) {
       </div>
 
       <button
+        onClick={() => setTourOpen(true)}
         className="w-full rounded-xl py-3 text-sm font-semibold text-[#0b0c10] transition-opacity hover:opacity-90"
         style={{ background: apartment.accentColor }}
       >
         Schedule a Tour
       </button>
+
+      <TourRequestModal apartment={apartment} open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   )
 }

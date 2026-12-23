@@ -15,7 +15,7 @@ const rooms = [
     cameraFacing: 'south',
     walls: [
       { side: 'west', hasWindow: true, windowWidth: 1.8, windowOffset: 0.2 },
-      { side: 'north', hasWindow: true, windowWidth: 1.6, windowOffset: -0.6 },
+      { side: 'north', hasWindow: true, windowWidth: 1.6, windowOffset: -0.6, material: 'brick' },
       { side: 'south', hasDoor: true, doorOffset: -1.6 },
     ],
     furniture: [

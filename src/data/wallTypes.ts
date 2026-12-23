@@ -10,4 +10,6 @@ export interface WallSpec {
   hasWindow?: boolean
   windowWidth?: number
   windowOffset?: number
+  /** Override the default plaster finish for this wall, e.g. an exposed-brick accent wall. */
+  material?: 'brick'
 }
